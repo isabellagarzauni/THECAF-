@@ -251,6 +251,21 @@
       scroll-margin-top: 68px;
     }
 
+    main > section {
+      display: none;
+      min-height: calc(100vh - 150px);
+    }
+
+    main > section.is-active {
+      display: block;
+      animation: fadeInPage 0.22s ease;
+    }
+
+    @keyframes fadeInPage {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .section-sand {
       background-color: var(--bg-sand);
       border-top: 1px solid var(--border-subtle);
@@ -1559,7 +1574,7 @@
     <!-- ====================================================================
          SECCIÓN 1: INICIO
          ==================================================================== -->
-    <section id="inicio">
+    <section id="inicio" class="is-active">
       <div class="container">
         <div class="hero-grid">
           <div>
@@ -2334,27 +2349,50 @@
       }
     });
 
-    // Indicador de sección activa en header y barra móvil
-    const sections = document.querySelectorAll('main section');
+    // Navegación entre 3 páginas diferentes en una sola URL (#inicio, #menu, #contacto)
+    const sections = document.querySelectorAll('main > section');
     const navLinks = document.querySelectorAll('.nav-link, .tabbar-link');
     const headerLabel = document.getElementById('header-section-label');
+    const validPages = new Set(['inicio', 'menu', 'contacto']);
 
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
-          navLinks.forEach(link => {
-            const isMatch = link.getAttribute('href') === `#${id}`;
-            link.classList.toggle('active', isMatch);
-            if (isMatch && link.dataset.section) {
-              headerLabel.textContent = link.dataset.section;
-            }
-          });
+    function mostrarPagina(id, actualizarHash = true) {
+      const targetId = validPages.has(id) ? id : 'inicio';
+
+      sections.forEach(sec => {
+        sec.classList.toggle('is-active', sec.id === targetId);
+      });
+
+      navLinks.forEach(link => {
+        const isMatch = link.getAttribute('href') === `#${targetId}`;
+        link.classList.toggle('active', isMatch);
+        if (isMatch && link.dataset.section) {
+          headerLabel.textContent = link.dataset.section;
         }
       });
-    }, { rootMargin: '-35% 0px -55% 0px' });
 
-    sections.forEach(sec => observer.observe(sec));
+      if (actualizarHash && window.location.hash !== `#${targetId}`) {
+        history.pushState(null, '', `#${targetId}`);
+      }
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        const id = link.getAttribute('href').slice(1);
+        if (validPages.has(id)) {
+          e.preventDefault();
+          mostrarPagina(id);
+        }
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const id = window.location.hash.replace('#', '');
+      mostrarPagina(id, false);
+    });
+
+    mostrarPagina(window.location.hash.replace('#', '') || 'inicio', false);
   </script>
 </body>
 </html>
